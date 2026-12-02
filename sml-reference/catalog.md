@@ -218,6 +218,14 @@ ignored:
 Dataset "<dataset>" sets immutable or incremental, which the catalog's dynamic table aggregates ignore: the data platform refreshes them itself.
 ```
 
+For the same reason, partitions do not apply either: dynamic tables are
+built without partition keys. When `alternate_agg_format` is `dynamic`,
+each model that sets `partitions` gets a validation warning:
+
+```
+Model "<model>" sets partitions, which the catalog's dynamic table aggregates ignore: dynamic tables are built without partition keys.
+```
+
 ## dynamic_refresh_mode
 
 - **Type:** string
