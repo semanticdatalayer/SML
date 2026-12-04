@@ -7,18 +7,19 @@ individual objects (such as dimensions) across multiple models.
 Sample `package` file:
 
 ```yaml
+version: 1
 packages:
   - name: shared
     url: https://github.com/company/shared
     branch: main
-    version: 'latest' # 'commit:f35ce2d975cee7c8d95f9e4c93ef4946089950fd', 'tag:v2024.01'
+    version: latest
   - name: shared2
     url: https://github.com/company/shared2
     branch: main
-    version: 'latest' # 'commit:f35ce2d975cee7c8d95f9e4c93ef4946089950fd', 'tag:v2024.01'
+    version: commit:f35ce2d975cee7c8d95f9e4c93ef4946089950fd
 ```
 
-# Entitity Relationships
+# Entity Relationships
 
 ```mermaid
 classDiagram
@@ -31,7 +32,7 @@ Packages *-- Package : Contains
       String name
       String url
       String branch
-      int version
+      String version
     }
 ```
 
@@ -59,5 +60,13 @@ objects from.
 - `url`: String, required. The URL for the repository.
 - `branch`: String, required. The specific branch from the repository to
   use.
-- `version`: String, required. The ID for a specific commit to use. This
-  should begin with `commit:` followed by 8-40 alphanumeric characters.
+- `version`: String, required. The commit of the branch to use. Supported
+  values:
+  - `latest`: use the latest commit of `branch`. The package follows the
+    branch: syncing the repository pulls the new commits of the package.
+  - `commit:` followed by 8-40 hexadecimal characters (`0-9`, `a-f`,
+    `A-F`), for example `commit:f35ce2d975cee7c8d95f9e4c93ef4946089950fd`:
+    use this specific commit. The package is pinned: it stays on this
+    commit when `branch` gets new commits, and syncing the repository
+    doesn't move it. To use another commit, change `version` in the
+    package file.
