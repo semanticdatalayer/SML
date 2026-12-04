@@ -19,6 +19,21 @@ hidden_models:
   - Sales Model
 ```
 
+Sample `catalog` file whose aggregates are Snowflake dynamic tables
+(v1.11 and later):
+
+```yaml
+unique_name: sml-models
+object_type: catalog
+label: SML Model Library
+version: "1.11"
+aggressive_agg_promotion: false
+build_speculative_aggs: false
+alternate_agg_format: dynamic
+dynamic_refresh_mode: incremental
+dynamic_target_lag: 12 hours
+```
+
 # Entitity Relationships
 
 ```mermaid
@@ -33,6 +48,9 @@ classDiagram
       Object dataset_properties
       Array~String hidden_models
       String description
+      String alternate_agg_format
+      String dynamic_refresh_mode
+      String dynamic_target_lag
     }
 ```
 
@@ -158,3 +176,112 @@ A description of the catalog.
 Supported values:
 
 - String (optional)
+
+## alternate_agg_format
+
+- **Type:** string
+- **Required:** N
+- **Added in** v1.11
+
+The format of the aggregates built for the repository. When omitted,
+the query engine builds standard aggregate tables and rebuilds them
+itself.
+
+Supported values:
+
+- `dynamic`: the query engine creates the repository's aggregates as
+  Snowflake dynamic tables. Snowflake refreshes each table itself, as
+  set by `dynamic_refresh_mode` and `dynamic_target_lag`, instead of
+  the query engine rebuilding it.
+
+The format applies only when the AtScale engine has dynamic table
+aggregates turned on. Otherwise, the repository keeps standard
+aggregates and the engine logs a warning for the project. Only
+Snowflake connections support dynamic tables; the engine logs a
+warning that names any other connection the repository uses.
+
+`alternate_agg_format: dynamic` cannot be combined with
+`aggregate_store`. A catalog with a preferred aggregate store keeps
+standard aggregates, so the combination is a validation error:
+
+```
+alternate_agg_format: dynamic cannot be combined with aggregate_store. Remove one of them: a catalog with a preferred aggregate store keeps standard aggregates.
+```
+
+Dynamic tables are refreshed by Snowflake, so the incremental build
+settings of the repository's datasets do not apply to them. When
+`alternate_agg_format` is `dynamic`, each dataset that sets `immutable`
+or `incremental` gets a validation warning that the settings are
+ignored:
+
+```
+Dataset "<dataset>" sets immutable or incremental, which the catalog's dynamic table aggregates ignore: the data platform refreshes them itself.
+```
+
+For the same reason, partitions do not apply either: dynamic tables are
+built without partition keys. When `alternate_agg_format` is `dynamic`,
+each model that sets `partitions` gets a validation warning:
+
+```
+Model "<model>" sets partitions, which the catalog's dynamic table aggregates ignore: dynamic tables are built without partition keys.
+```
+
+## dynamic_refresh_mode
+
+- **Type:** string
+- **Required:** N
+- **Added in** v1.11
+
+The refresh mode of the repository's dynamic table aggregates. The
+value is passed to Snowflake unchanged as the table's `REFRESH_MODE`.
+
+Supported values:
+
+- `auto`
+- `adaptive`
+- `incremental`
+- `full`
+
+When omitted, the AtScale engine's default refresh mode applies. That
+default is an engine setting; out of the box it is `auto`.
+
+Takes effect only together with `alternate_agg_format: dynamic`. Without
+it, the property gets a validation warning that it has no effect.
+
+## dynamic_target_lag
+
+- **Type:** string
+- **Required:** N
+- **Added in** v1.11
+
+The target lag of the repository's dynamic table aggregates: how far
+behind its source data Snowflake lets each table fall before refreshing
+it.
+
+The value is a whole number from 1 to 99,999, a space, and a time
+unit: `minute`, `hour` or `day`, singular or plural. For example:
+`30 minutes`, `1 hour`, `12 hours`, `7 days`.
+
+Seconds are not supported: Snowflake's minimum target lag is 1 minute.
+Write a lag such as 90 seconds as `2 minutes` instead.
+
+When omitted, the AtScale engine's default target lag applies. That
+default is an engine setting; out of the box it is `24 hours`.
+
+Takes effect only together with `alternate_agg_format: dynamic`. Without
+it, the property gets a validation warning that it has no effect:
+
+```
+dynamic_refresh_mode and dynamic_target_lag have no effect without alternate_agg_format: dynamic.
+```
+
+## Version requirement for dynamic table properties
+
+`alternate_agg_format`, `dynamic_refresh_mode` and
+`dynamic_target_lag` require `version: "1.11"` or later in
+`catalog.yml`. In a catalog with an earlier version, each of them is a
+validation error, for example:
+
+```
+Property with path: "alternate_agg_format" was introduced in version "1.11"
+```
