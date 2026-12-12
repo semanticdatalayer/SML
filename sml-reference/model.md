@@ -189,6 +189,7 @@ classDiagram
     Aggregate *-- AttributeReference
     Perspective *-- PerspectiveDimension
     PerspectiveDimension *-- PerspectiveHierarchy
+    PerspectiveDimension *-- PerspectiveCalculationGroup
     Perspective *-- PerspectiveDataFilter
     Drillthrough *-- AttributeReferenceDrillthrough
 namespace Models{
@@ -279,6 +280,11 @@ namespace Models{
       Array~PerspectiveHierarchy~ hierarchies
       Array~String~ secondary_attributes
       Array~String~ relationships_path
+      Array~PerspectiveCalculationGroup~ calculation_groups
+    }
+    class PerspectiveCalculationGroup{
+      String name
+      Array~String~ calculated_members
     }
     class PerspectiveHierarchy{
       String name
@@ -514,13 +520,18 @@ perspective.
 - **Type:** array
 - **Required:** N
 
-A list of the specific dimensions and their hierarchies to be hidden in the
+A list of the specific dimensions, and the hierarchies, secondary
+attributes and calculation groups within them, to be hidden in the
 perspective.
 
 By default, all objects within a dimension are visible. The lowest granularity objects specified are
 hidden and the objects above it are not. Hiding a level in a hierarchy hides all levels below it.
 Hiding a hierarchy hides all levels in it. Hiding a dimension hides all objects within it including hierarchies
 and secondary attributes. If a dimension is not hidden, secondary attributes can be hidden individually.
+
+A dimension entry that lists none of `hierarchies`, `secondary_attributes` or `calculation_groups`
+hides the whole dimension. An entry that lists only `calculation_groups` keeps the dimension visible
+and hides only the calculation groups or calculated members it lists.
 
 Supported properties:
 
@@ -538,6 +549,60 @@ Supported properties:
   secondary attributes to hide in the perspective.
 
 - `relationships_path`: Array, optional. A list of relationships used to specify role-playing.
+
+- `calculation_groups`: Array, optional. **Added in:** v1.11. A list of the
+  dimension's calculation groups to hide in the perspective, either whole or
+  member by member. If set, it must list at least one calculation group.
+  Supported properties:
+
+  - `name`: String, required. The `unique_name` of a calculation group in the
+    dimension.
+  - `calculated_members`: Array, optional. The `unique_name`s of the group's
+    calculated members to hide. Omit it to hide the whole group. If set, it
+    must list at least one member.
+
+  A hidden whole group behaves like a hidden hierarchy: without
+  `relationships_path` it is hidden on the base dimension only; with
+  `relationships_path` it is hidden on that role-playing copy only.
+
+  A hidden calculated member is hidden on every role-playing copy of the
+  dimension in the perspective (for example `Ship. Date` and `Due. Date`),
+  with or without `relationships_path`. Hiding a member for one role only is
+  not supported. A member with the same name in another calculation group of
+  the dimension stays visible: only the member of the named group is hidden.
+
+  The first member of a calculation group is its default member and can't be
+  hidden. Hiding it, an empty `calculation_groups` or `calculated_members`
+  list, and a group or member that does not exist in the dimension are
+  validation errors.
+
+  For example, the following perspective hides the `Prior Year` member of the
+  `Relative Dates` calculation group on every copy of the `Date Custom`
+  dimension, and hides the whole group on the role-playing copy that the
+  `Ship.` relationship path leads to:
+
+  ```yaml
+  perspectives:
+    - unique_name: Finance
+      dimensions:
+        - name: Date Custom
+          calculation_groups:
+            - name: Relative Dates        # only Prior Year is hidden
+              calculated_members:
+                - Prior Year
+        - name: Date Custom
+          relationships_path:
+            - Ship.
+          calculation_groups:
+            - name: Relative Dates        # whole group hidden on the Ship. copy only
+  ```
+
+  `calculation_groups` requires `version: "1.11"` or later in `catalog.yml`.
+  In a catalog with an earlier version it is a validation error, for example:
+
+  ```
+  Property with path: "perspectives[0] -> dimensions[0] -> calculation_groups" was introduced in version "1.11"
+  ```
 
 ### data_filters
 
