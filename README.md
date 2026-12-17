@@ -1,5 +1,13 @@
 ![logo](images/sml-logo-large.png)
 
+# Start here: example models
+
+Writing SML, or an agent about to? Read in this order:
+
+1. [sml-models-tutorials-example-small](https://github.com/semanticdatalayer/sml-models-tutorials-example-small): one compact, commented model with every common construct once. Clone it and load the whole folder first.
+2. [`sml-reference`](sml-reference): the specification, one page per object type.
+3. [sml-models-tutorials-example-full](https://github.com/semanticdatalayer/sml-models-tutorials-example-full): less common features. Look up the feature in its README index and open only that file.
+
 # SML version 1.8
 
 This is documentation for SML spec version `1.8. For earlier versions browse the repository tags. Examples:
@@ -127,6 +135,8 @@ as the properties available for each:
 3. [TPC-DS Model](https://github.com/semanticdatalayer/sml-models-tutorials-tpcds) - a complex, multi-fact model that encodes the [TPC-DS](https://www.tpc.org/tpcds/) benchmark model in SML.
 4. [TPC-H Model](https://github.com/semanticdatalayer/sml-models-tutorials-tpch) - a complex, multi-fact model that encodes the [TPC-H](https://www.tpc.org/tpch/) benchmark model in SML.
 5. [AdventureWorks2012 Model](https://github.com/semanticdatalayer/sml-models-tutorials-adventureworks2012) - the standard Microsoft SSAS tutorial in SML.
+6. [Example Model: Small](https://github.com/semanticdatalayer/sml-models-tutorials-example-small) - a compact, commented TPC-DS retail model with every common SML construct once. The quickest way to learn SML syntax.
+7. [Example Model: Full](https://github.com/semanticdatalayer/sml-models-tutorials-example-full) - a TPC-DS retail model covering the full SML feature surface, with a feature-to-file index.
 
 ### Data Warehouse Usage/Cost Models
 
